@@ -136,8 +136,11 @@ describe('interaction media page contracts', () => {
     expect(tts).not.toContain('tts.qwen3.aiVoice');
     expect(tts).toContain('aiVoiceId: null');
     // Selecting the engine enables it; there is no second confirmation switch.
-    expect(tts).not.toContain('tts.qwen3.enable');
+    expect(tts).not.toMatch(/t\('tts\.qwen3\.enable'\)/);
     expect(tts).toContain('isEnabled: true');
+    // Enabling broadcast with Qwen3-TTS prepares the runtime by itself, which
+    // is also when a CPU torch build is replaced by the CUDA one.
+    expect(tts).toMatch(/draft\.isEnabled && draft\.selectedEngine === 'cloud'/);
   });
 
   it('offers an in-app cleanup of redundant recording leftovers', () => {

@@ -17,8 +17,14 @@ const INSTALL_TIMEOUT_SECONDS: u64 = 3600;
 pub const ENVIRONMENT_PROGRESS_EVENT: &str = "tts_environment_progress";
 
 /// CUDA-enabled torch wheels. The pip mirror only carries the CPU build on
-/// Windows, so GPU machines need this index to get a CUDA build at all.
-const CUDA_TORCH_INDEX: &str = "https://download.pytorch.org/whl/cu124";
+/// Windows, so GPU machines need one of these indexes. Newer CUDA needs a newer
+/// driver, and Blackwell cards (RTX 50xx) need cu128 or later, so the index is
+/// chosen from the installed driver instead of being hard-coded.
+const CUDA_TORCH_INDEXES: [(&str, u32); 3] = [
+    ("https://download.pytorch.org/whl/cu130", 580),
+    ("https://download.pytorch.org/whl/cu128", 570),
+    ("https://download.pytorch.org/whl/cu124", 550),
+];
 
 /// Packages the service imports at runtime (see services/qwen3-tts/requirements.txt).
 const REQUIRED_MODULES: &str = "torch, huggingface_hub, qwen_tts, soundfile, numpy, modelscope";
@@ -39,6 +45,9 @@ pub struct EnvironmentStatus {
     pub venv_python: Option<String>,
     /// Human readable hint describing what is missing.
     pub detail: String,
+    /// True when this preparation replaced a CPU torch build with a CUDA one,
+    /// which means the running service must restart to pick it up.
+    pub cuda_installed: bool,
 }
 
 impl Qwen3Environment {
@@ -72,6 +81,7 @@ impl Qwen3Environment {
                 ready: false,
                 venv_python: None,
                 detail: "尚未创建语音运行环境".to_owned(),
+                cuda_installed: false,
             };
         };
         match probe_modules(&python) {
@@ -79,11 +89,13 @@ impl Qwen3Environment {
                 ready: true,
                 venv_python: Some(python.display().to_string()),
                 detail: "运行环境已就绪".to_owned(),
+                cuda_installed: false,
             },
             Err(detail) => EnvironmentStatus {
                 ready: false,
                 venv_python: Some(python.display().to_string()),
                 detail,
+                cuda_installed: false,
             },
         }
     }
@@ -99,9 +111,11 @@ impl Qwen3Environment {
         if self.status().ready {
             // A ready environment can still be CPU-only: the pip mirror serves
             // CPU torch on Windows, so the machine's GPU would never be used.
-            self.repair_cuda_torch(&progress).await;
+            let repaired = self.repair_cuda_torch(&progress).await;
             progress("ready", "运行环境已就绪");
-            return Ok(self.status());
+            let mut status = self.status();
+            status.cuda_installed = repaired;
+            return Ok(status);
         }
         let system_python = self.system_python.clone().ok_or_else(|| {
             MediaIoError::coded(
@@ -173,13 +187,15 @@ impl Qwen3Environment {
 
         // Requirements pulled torch from the mirror, which is the CPU build on
         // Windows; upgrade it before the environment is declared ready.
-        self.repair_cuda_torch(&progress).await;
+        let repaired = self.repair_cuda_torch(&progress).await;
 
         progress("verify", "正在校验运行环境…");
         match probe_modules(&venv_python) {
             Ok(()) => {
                 progress("ready", "运行环境已就绪");
-                Ok(self.status())
+                let mut status = self.status();
+                status.cuda_installed = repaired;
+                Ok(status)
             }
             Err(detail) => Err(MediaIoError::coded(
                 "TTS_ENVIRONMENT_INCOMPLETE",
@@ -187,6 +203,19 @@ impl Qwen3Environment {
                 true,
             )),
         }
+    }
+
+    /// True when a preparation would replace a CPU torch build with a CUDA one.
+    /// The service must be stopped first: on Windows a running process keeps the
+    /// torch DLLs locked, so pip cannot overwrite them.
+    pub async fn needs_cuda_torch(&self) -> bool {
+        if !nvidia_gpu_present() {
+            return false;
+        }
+        let Some(python) = self.venv_python_path() else {
+            return false;
+        };
+        python.is_file() && !torch_has_cuda(&python).await
     }
 
     /// Installs CUDA-enabled torch when the machine has an NVIDIA GPU but the
@@ -206,6 +235,8 @@ impl Qwen3Environment {
             "gpu",
             "检测到 NVIDIA 显卡，正在安装 GPU 版 PyTorch（约 2.5 GB，首次较慢）…",
         );
+        let index = cuda_torch_index(nvidia_driver_major());
+        log::info!("installing CUDA-enabled torch from {index}");
         let log = self.log_file("pip-gpu.log");
         let result = run(
             &venv_python,
@@ -218,7 +249,7 @@ impl Qwen3Environment {
                 "--force-reinstall",
                 "--no-deps",
                 "--index-url",
-                CUDA_TORCH_INDEX,
+                index,
                 "torch",
                 "torchaudio",
             ],
@@ -229,7 +260,7 @@ impl Qwen3Environment {
         .await;
         match result {
             Ok(()) => {
-                log::info!("installed CUDA-enabled torch from {CUDA_TORCH_INDEX}");
+                log::info!("installed CUDA-enabled torch from {index}");
                 true
             }
             Err(error) => {
@@ -272,6 +303,33 @@ fn nvidia_gpu_present() -> bool {
         }
         _ => false,
     }
+}
+
+/// The driver's major version, e.g. `621` from `621.40`.
+fn nvidia_driver_major() -> Option<u32> {
+    let output = crate::infrastructure::process::quiet("nvidia-smi")
+        .args(["--query-gpu=driver_version", "--format=csv,noheader"])
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    parse_driver_major(&String::from_utf8_lossy(&output.stdout))
+}
+
+fn parse_driver_major(stdout: &str) -> Option<u32> {
+    stdout
+        .lines()
+        .find_map(|line| line.trim().split('.').next()?.trim().parse().ok())
+}
+
+/// Newest CUDA build the driver can run; the oldest index is the floor.
+fn cuda_torch_index(driver_major: Option<u32>) -> &'static str {
+    let major = driver_major.unwrap_or(0);
+    CUDA_TORCH_INDEXES
+        .iter()
+        .find(|(_, minimum)| major >= *minimum)
+        .map_or(CUDA_TORCH_INDEXES[CUDA_TORCH_INDEXES.len() - 1].0, |(index, _)| *index)
 }
 
 /// `nvidia-smi -L` prints one `GPU 0: NVIDIA GeForce RTX ...` line per adapter.
@@ -384,7 +442,30 @@ fn locate_requirements() -> Option<PathBuf> {
 
 #[cfg(test)]
 mod tests {
-    use super::{nvidia_gpu_listed, Qwen3Environment};
+    use super::{
+        cuda_torch_index, nvidia_gpu_listed, parse_driver_major, CUDA_TORCH_INDEXES,
+        Qwen3Environment,
+    };
+
+    #[test]
+    fn the_cuda_index_follows_the_driver_version() {
+        assert_eq!(cuda_torch_index(Some(621)), CUDA_TORCH_INDEXES[0].0);
+        assert_eq!(cuda_torch_index(Some(580)), CUDA_TORCH_INDEXES[0].0);
+        // Blackwell cards need cu128+, older drivers still get cu124.
+        assert_eq!(cuda_torch_index(Some(575)), CUDA_TORCH_INDEXES[1].0);
+        assert_eq!(cuda_torch_index(Some(550)), CUDA_TORCH_INDEXES[2].0);
+        // Unknown or ancient drivers fall back to the oldest index.
+        assert_eq!(cuda_torch_index(None), CUDA_TORCH_INDEXES[2].0);
+        assert_eq!(cuda_torch_index(Some(470)), CUDA_TORCH_INDEXES[2].0);
+    }
+
+    #[test]
+    fn the_driver_major_is_read_from_the_query_output() {
+        assert_eq!(parse_driver_major("621.40\n"), Some(621));
+        assert_eq!(parse_driver_major("  535.104.05\n"), Some(535));
+        assert_eq!(parse_driver_major(""), None);
+        assert_eq!(parse_driver_major("unknown"), None);
+    }
 
     #[test]
     fn nvidia_smi_output_is_recognised_only_when_an_adapter_is_listed() {

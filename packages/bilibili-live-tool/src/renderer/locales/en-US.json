@@ -881,7 +881,8 @@
         "aliyun": "Aliyun mirror",
         "official": "Official PyPI (no mirror)"
       },
-      "cpuHint": "Synthesising on CPU: about 0.5 s per character, so enable it for a few event kinds only. On a machine with an NVIDIA GPU, re-preparing the speech runtime enables GPU acceleration."
+      "cpuHint": "Synthesising on CPU: about 0.5 s per character, so enable it for a few event kinds only.",
+      "enableGpu": "Enable GPU acceleration"
     },
     "voice": "Voice",
     "rate": "Rate",

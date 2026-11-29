@@ -1740,6 +1740,13 @@ pub async fn tts_qwen3_prepare_environment(
         "正在检查语音运行环境…",
     );
     let emitter = handle.clone();
+    // A running service holds the torch DLLs on Windows, so stop it *before*
+    // the CUDA build is installed; the caller restarts it right after.
+    if environment.needs_cuda_torch().await {
+        if let Some(launcher) = state.media().qwen3_service_launcher() {
+            launcher.stop_managed();
+        }
+    }
     let prepared = environment
         .prepare(mirror, move |stage, message| {
             crate::infrastructure::media::emit_environment_progress(
@@ -1748,7 +1755,16 @@ pub async fn tts_qwen3_prepare_environment(
         })
         .await;
     match prepared {
-        Ok(status) => Ok(status),
+        Ok(status) => {
+            // A torch upgrade only affects a new process; the service keeps the
+            // interpreter it booted with, so restart it before reporting ready.
+            if status.cuda_installed {
+                if let Some(launcher) = state.media().qwen3_service_launcher() {
+                    launcher.stop_managed();
+                }
+            }
+            Ok(status)
+        }
         Err(error) => {
             crate::infrastructure::media::emit_environment_progress(
                 &handle,

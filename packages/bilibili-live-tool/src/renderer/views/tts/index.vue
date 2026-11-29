@@ -214,6 +214,15 @@ async function ensureQwen3Service(): Promise<void> {
   }
 }
 
+/**
+ * Re-runs preparation so a CPU-only torch build is replaced by a CUDA one.
+ * Nothing else triggers it on a machine whose environment is already "ready".
+ */
+async function handleEnableGpu(): Promise<void> {
+  await ensureQwen3Service();
+  await store.loadQwen3().catch(() => undefined);
+}
+
 /** Retrying an install or service failure must re-run the whole preparation. */
 /**
  * Retrying a speech failure must re-run the whole preparation so the progress
@@ -372,16 +381,17 @@ onMounted(async () => {
   // Entering this page is the only place where the runtime is installed and
   // started, so a stored "enabled" flag works without touching start-up.
   watchWarmup();
-  const status = await store.loadEnvironmentStatus().catch(() => null);
-  if (draft.isEnabled) {
-    if (!status?.ready) {
-      await ensureQwen3Service();
-    } else {
-      void store
-        .startQwen3Service()
-        .then(() => store.loadQwen3Models().catch(() => undefined))
-        .catch(() => undefined);
-    }
+  // Broadcast is enabled: bring the runtime up now. Preparation also replaces a
+  // CPU torch build with the CUDA one on an NVIDIA machine, so this is the step
+  // that makes the GPU actually used; waiting for a manual click left every
+  // existing install on the CPU because a ready environment never prepared.
+  if (draft.isEnabled && draft.selectedEngine === 'cloud') {
+    await ensureQwen3Service();
+  } else if (draft.isEnabled) {
+    void store
+      .startQwen3Service()
+      .then(() => store.loadQwen3Models().catch(() => undefined))
+      .catch(() => undefined);
   }
 });
 </script>
@@ -559,14 +569,16 @@ onMounted(async () => {
               {{ t('tts.qwen3.title') }} · {{ t('tts.sections.qwen3Hint') }}
             </p>
             <!-- CPU synthesis is roughly half a second per character, which
-                 matters for live traffic; say so instead of surprising them. -->
-            <p
-              v-if="qwen3RunsOnCpu"
-              class="app-faint mt-2 mb-0 text-xs"
-              style="color: var(--app-gold)"
-            >
-              {{ t('tts.qwen3.cpuHint') }}
-            </p>
+                 matters for live traffic; say so and offer the GPU upgrade,
+                 which needs a fresh preparation to replace the CPU torch build. -->
+            <div v-if="qwen3RunsOnCpu" class="mt-2 flex flex-wrap items-center gap-2">
+              <p class="app-faint m-0 text-xs" style="color: var(--app-gold)">
+                {{ t('tts.qwen3.cpuHint') }}
+              </p>
+              <el-button size="small" :loading="store.preparing" @click="handleEnableGpu">
+                {{ t('tts.qwen3.enableGpu') }}
+              </el-button>
+            </div>
             <div class="mt-3 grid grid-cols-1 gap-x-6 lg:grid-cols-2">
               <el-form-item :label="t('tts.qwen3.fallback')">
                 <el-switch v-model="qwen3Draft.fallbackToSystem" />

@@ -22,6 +22,8 @@ pub struct Qwen3ServiceLauncher {
     log_directory: PathBuf,
     /// Python from the app-managed virtualenv, when it exists.
     managed_venv_python: Option<PathBuf>,
+    /// PID of the process this app started, so a torch upgrade can restart it.
+    service_pid: std::sync::Mutex<Option<u32>>,
 }
 
 impl Qwen3ServiceLauncher {
@@ -31,6 +33,7 @@ impl Qwen3ServiceLauncher {
             python: locate_python(),
             log_directory,
             managed_venv_python: None,
+            service_pid: std::sync::Mutex::new(None),
         }
     }
 
@@ -50,6 +53,7 @@ impl Qwen3ServiceLauncher {
             python,
             log_directory,
             managed_venv_python: None,
+            service_pid: std::sync::Mutex::new(None),
         }
     }
 
@@ -133,7 +137,7 @@ impl Qwen3ServiceLauncher {
             python.display(),
             script.display()
         );
-        command.spawn().map_err(|error| {
+        let child = command.spawn().map_err(|error| {
             log::warn!("qwen3 service spawn failed: {error}");
             MediaIoError::coded(
                 "TTS_SERVICE_START_FAILED",
@@ -141,6 +145,9 @@ impl Qwen3ServiceLauncher {
                 true,
             )
         })?;
+        if let Ok(mut slot) = self.service_pid.lock() {
+            *slot = Some(child.id());
+        }
 
         let deadline = STARTUP_TIMEOUT_SECONDS * 1000 / POLL_INTERVAL_MILLIS;
         for _ in 0..deadline {
@@ -157,6 +164,37 @@ impl Qwen3ServiceLauncher {
             "本地语音服务启动超时，请查看日志后重试",
             true,
         ))
+    }
+    /// Stops the service process this app started. Used after a torch upgrade:
+    /// a long-running service keeps the interpreter it booted with, so it would
+    /// otherwise keep synthesising on the CPU build forever.
+    pub fn stop_managed(&self) -> bool {
+        let pid = self
+            .service_pid
+            .lock()
+            .ok()
+            .and_then(|mut slot| slot.take());
+        let Some(pid) = pid else {
+            return false;
+        };
+        #[cfg(windows)]
+        let outcome = crate::infrastructure::process::quiet("taskkill")
+            .args(["/F", "/PID", &pid.to_string()])
+            .output();
+        #[cfg(not(windows))]
+        let outcome = crate::infrastructure::process::quiet("kill")
+            .args(["-9", &pid.to_string()])
+            .output();
+        match outcome {
+            Ok(output) if output.status.success() => {
+                log::info!("stopped the local Qwen3-TTS service (pid {pid})");
+                true
+            }
+            _ => {
+                log::warn!("could not stop the local Qwen3-TTS service (pid {pid})");
+                false
+            }
+        }
     }
 }
 

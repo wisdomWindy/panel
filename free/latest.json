@@ -1,31 +1,31 @@
 {
-  "version": "0.4.27",
-  "notes": "liver v0.4.27 for Windows x64, macOS Apple Silicon, and macOS Intel.",
-  "pub_date": "2026-11-29T06:38:24.252Z",
+  "version": "0.4.28",
+  "notes": "liver v0.4.28 for Windows x64, macOS Apple Silicon, and macOS Intel.",
+  "pub_date": "2026-11-29T08:28:40.900Z",
   "platforms": {
     "darwin-aarch64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTV2w4TFdiamI2dXBlZFIyZ3pXQ2NyNldvSkZiL0wrSjVZdTZnMldPeHoyQ0hkTUJxN2lnQ1k5ampRM0tNbzVna1NiM0tjWGVVTzlkeWlLOWltT09NbXdxMGNVTEk0bndZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTM0MDk5CWZpbGU6bGl2ZXIuYXBwLnRhci5negpLbDE5Y3RUMCthcmFjQmZLRFh4NEN4eG8wbEpoSldveC93ck1vYzlteGlORUU3S3MvekFMRG1VcnBJSVZCQlJsSklSRktDSlNSd3ZDaGhld055UnJDQT09Cg==",
-      "url": "https://github.com/wisdomWindy/panel/releases/download/free-v0.4.27/liver_0.4.27_macOS_AppleSilicon.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTV2w4TFdiamI2dWhyTStUYUsrMEdHSXhyK3Z5bjhMQ1ZQTi9FVUxwMzVwNlc2MHBVU3Y3SG5ja1piNDBKblo0VFU3V0RzbUVCdjl1TnlEMFFDY3RsWVhnZW9RaFhBb2d3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTQwNjcyCWZpbGU6bGl2ZXIuYXBwLnRhci5negpuaUpoRktDN1U3c09xMExwZ291bnNGbGhhbHVSSmVFa2xKVUkwenk2RWNTSVN0cFdRbVh4aUFKcVJBZVBXZ3c0d1RTQmJQZUY2MjFDMzg0YlJ1bTBBUT09Cg==",
+      "url": "https://github.com/wisdomWindy/panel/releases/download/free-v0.4.28/liver_0.4.28_macOS_AppleSilicon.app.tar.gz"
     },
     "darwin-aarch64-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTV2w4TFdiamI2dXBlZFIyZ3pXQ2NyNldvSkZiL0wrSjVZdTZnMldPeHoyQ0hkTUJxN2lnQ1k5ampRM0tNbzVna1NiM0tjWGVVTzlkeWlLOWltT09NbXdxMGNVTEk0bndZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTM0MDk5CWZpbGU6bGl2ZXIuYXBwLnRhci5negpLbDE5Y3RUMCthcmFjQmZLRFh4NEN4eG8wbEpoSldveC93ck1vYzlteGlORUU3S3MvekFMRG1VcnBJSVZCQlJsSklSRktDSlNSd3ZDaGhld055UnJDQT09Cg==",
-      "url": "https://github.com/wisdomWindy/panel/releases/download/free-v0.4.27/liver_0.4.27_macOS_AppleSilicon.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTV2w4TFdiamI2dWhyTStUYUsrMEdHSXhyK3Z5bjhMQ1ZQTi9FVUxwMzVwNlc2MHBVU3Y3SG5ja1piNDBKblo0VFU3V0RzbUVCdjl1TnlEMFFDY3RsWVhnZW9RaFhBb2d3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTQwNjcyCWZpbGU6bGl2ZXIuYXBwLnRhci5negpuaUpoRktDN1U3c09xMExwZ291bnNGbGhhbHVSSmVFa2xKVUkwenk2RWNTSVN0cFdRbVh4aUFKcVJBZVBXZ3c0d1RTQmJQZUY2MjFDMzg0YlJ1bTBBUT09Cg==",
+      "url": "https://github.com/wisdomWindy/panel/releases/download/free-v0.4.28/liver_0.4.28_macOS_AppleSilicon.app.tar.gz"
     },
     "darwin-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTV2w4TFdiamI2dW5vYktFWHY5RmVBMjRRazJvL2s1ckp1cEtMWUVWM1lDd0ljTS9BTWRMYVRISzFUMXhTSzJaRlRlNUdTUkMxWjByeHJ1eEVYS2ZhV01JM1dwWUw0QWd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTM0MjI2CWZpbGU6bGl2ZXIuYXBwLnRhci5negpuSm5TVGkwTEZ5N0NYYWZSeEJmb3ZTVHNpckh6aFpuM1V6V1RvUW9kOVpIcWV4aGVBQTFtcGNLNkhDRTJDb1VvOEJkd2hwSTJrSDJWTDNQQlYxZHpBQT09Cg==",
-      "url": "https://github.com/wisdomWindy/panel/releases/download/free-v0.4.27/liver_0.4.27_macOS_Intel.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTV2w4TFdiamI2dXRZVjdPZDZxTXNLVDZockpBWDdseGYyZUFXd2xTbnlTTXhNcXRTT3RCWEMyRFMzM1pTRVFyQUFEQkZFSWRhNkNUVlh5bDFGWVdlYlE0RjM0K2J6SWdBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTQwOTA4CWZpbGU6bGl2ZXIuYXBwLnRhci5negpqa2lLSTkzZ1U4SjdMcFMwc0dySkpYSlE1YmhHWXJsMjBMWlZnU0YxaUZxQnFUMDU2Y2lXUGNDTzlkWVQzWnAvbXN3TGNENXZDMW9HTUl0bXo2UVlCdz09Cg==",
+      "url": "https://github.com/wisdomWindy/panel/releases/download/free-v0.4.28/liver_0.4.28_macOS_Intel.app.tar.gz"
     },
     "darwin-x86_64-app": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTV2w4TFdiamI2dW5vYktFWHY5RmVBMjRRazJvL2s1ckp1cEtMWUVWM1lDd0ljTS9BTWRMYVRISzFUMXhTSzJaRlRlNUdTUkMxWjByeHJ1eEVYS2ZhV01JM1dwWUw0QWd3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTM0MjI2CWZpbGU6bGl2ZXIuYXBwLnRhci5negpuSm5TVGkwTEZ5N0NYYWZSeEJmb3ZTVHNpckh6aFpuM1V6V1RvUW9kOVpIcWV4aGVBQTFtcGNLNkhDRTJDb1VvOEJkd2hwSTJrSDJWTDNQQlYxZHpBQT09Cg==",
-      "url": "https://github.com/wisdomWindy/panel/releases/download/free-v0.4.27/liver_0.4.27_macOS_Intel.app.tar.gz"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTV2w4TFdiamI2dXRZVjdPZDZxTXNLVDZockpBWDdseGYyZUFXd2xTbnlTTXhNcXRTT3RCWEMyRFMzM1pTRVFyQUFEQkZFSWRhNkNUVlh5bDFGWVdlYlE0RjM0K2J6SWdBPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTQwOTA4CWZpbGU6bGl2ZXIuYXBwLnRhci5negpqa2lLSTkzZ1U4SjdMcFMwc0dySkpYSlE1YmhHWXJsMjBMWlZnU0YxaUZxQnFUMDU2Y2lXUGNDTzlkWVQzWnAvbXN3TGNENXZDMW9HTUl0bXo2UVlCdz09Cg==",
+      "url": "https://github.com/wisdomWindy/panel/releases/download/free-v0.4.28/liver_0.4.28_macOS_Intel.app.tar.gz"
     },
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTV2w4TFdiamI2dXVnallKK0FVdS9ya0NGblY0aEVpL2hWUytFNGRTZ1huMUxFajl3ZmNveGZRcXhpWG91a2hQUlkzTWw2dndaZHhOM0tSRWFrM2U3WFM2UlBPVG43OWdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTM0MzAxCWZpbGU6bGl2ZXJfMC40LjI3X3g2NC1zZXR1cC5leGUKbnVJclc5N3dHVkR3Uy9tU0J6VWNFRkpMN0pjNEdzbW1CNzhLYld2Ty9pY1EzUnZ6anhac2xTeFNlcjZpeXgvVVpkVHdOSGV1VVVjRXNLOEVMS21qQUE9PQo=",
-      "url": "https://github.com/wisdomWindy/panel/releases/download/free-v0.4.27/liver_0.4.27_Windows_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTV2w4TFdiamI2dWp6T1JoemJJdzN5dGZ2L2NPeWJ0ZDVNUC85Q0RNZ3NkV2RKT1pDTDJSYlIzeVFhWC9mSjFoK2pGRWVKMzc3N3JGSDZzNlVBZXBZaVg2SEdaemFKeVE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTQwOTE4CWZpbGU6bGl2ZXJfMC40LjI4X3g2NC1zZXR1cC5leGUKNUwvUXg0UkxDRStub1kvdXp5Q1ZRTFV5T0VXSFpkOFJRSG5VWWFvK3NQS1QxNWphanlmK0t1aGhqUm8vTkVUaDVpNmN2RnRaNHU2M1RPY3o2ano3QUE9PQo=",
+      "url": "https://github.com/wisdomWindy/panel/releases/download/free-v0.4.28/liver_0.4.28_Windows_x64-setup.exe"
     },
     "windows-x86_64-nsis": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTV2w4TFdiamI2dXVnallKK0FVdS9ya0NGblY0aEVpL2hWUytFNGRTZ1huMUxFajl3ZmNveGZRcXhpWG91a2hQUlkzTWw2dndaZHhOM0tSRWFrM2U3WFM2UlBPVG43OWdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTM0MzAxCWZpbGU6bGl2ZXJfMC40LjI3X3g2NC1zZXR1cC5leGUKbnVJclc5N3dHVkR3Uy9tU0J6VWNFRkpMN0pjNEdzbW1CNzhLYld2Ty9pY1EzUnZ6anhac2xTeFNlcjZpeXgvVVpkVHdOSGV1VVVjRXNLOEVMS21qQUE9PQo=",
-      "url": "https://github.com/wisdomWindy/panel/releases/download/free-v0.4.27/liver_0.4.27_Windows_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVTV2w4TFdiamI2dWp6T1JoemJJdzN5dGZ2L2NPeWJ0ZDVNUC85Q0RNZ3NkV2RKT1pDTDJSYlIzeVFhWC9mSjFoK2pGRWVKMzc3N3JGSDZzNlVBZXBZaVg2SEdaemFKeVE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk1OTQwOTE4CWZpbGU6bGl2ZXJfMC40LjI4X3g2NC1zZXR1cC5leGUKNUwvUXg0UkxDRStub1kvdXp5Q1ZRTFV5T0VXSFpkOFJRSG5VWWFvK3NQS1QxNWphanlmK0t1aGhqUm8vTkVUaDVpNmN2RnRaNHU2M1RPY3o2ano3QUE9PQo=",
+      "url": "https://github.com/wisdomWindy/panel/releases/download/free-v0.4.28/liver_0.4.28_Windows_x64-setup.exe"
     }
   },
   "rolloutPercent": 100,

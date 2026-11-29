@@ -688,6 +688,7 @@
     "messages": {
       "stopped": "Recording stopped",
       "started": "Recording started",
+      "roomBusy": "This room is already being recorded; stop it before starting again",
       "operationFailed": "Recording operation failed",
       "highlightMarked": "Highlight marked",
       "markFailed": "Could not mark highlight",
@@ -859,7 +860,6 @@
     "testBroadcast": "Test broadcast",
     "qwen3": {
       "title": "Qwen3-TTS speech service",
-      "enable": "Enable Qwen3-TTS",
       "baseUrl": "Service URL",
       "baseUrlHint": "The local service defaults to http://127.0.0.1:8020",
       "language": "Language",

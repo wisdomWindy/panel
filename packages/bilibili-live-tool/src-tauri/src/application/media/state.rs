@@ -891,12 +891,41 @@ impl MediaState {
         .await
     }
 
+    /// Whether a recording task already targets this room.
+    async fn room_is_recording(&self, room_id: &str) -> bool {
+        let primary = self.primary_recording.lock().await.clone();
+        let extras: Vec<String> = self
+            .extra_recordings
+            .lock()
+            .await
+            .iter()
+            .map(|task| task.room_id.clone())
+            .collect();
+        let extra_rooms: Vec<&str> = extras.iter().map(String::as_str).collect();
+        room_is_taken(
+            primary.as_ref().map(|task| task.room_id.as_str()),
+            &extra_rooms,
+            room_id,
+        )
+    }
+
     /// Resolves everything a recording needs (directory, FFmpeg, stream URL),
     /// persists the record, then hands the launch line to the runtime.
     pub async fn start_recording(&self, room_id: &str) -> Result<(), MediaIoError> {
         let room_id = crate::domain::media::validate_recording_room_id(room_id).map_err(|_| {
             MediaIoError::coded("ROOM_INVALID_ROOM", "请输入正确的直播间号", false)
         })?;
+        // One task per room: a second start would write a second file for the
+        // same stream and the two tasks would report the same room. Finished
+        // tasks are purged first so a room never stays blocked by a dead one.
+        let _ = self.recording_tasks().await;
+        if self.room_is_recording(room_id).await {
+            return Err(MediaIoError::coded(
+                "RECORD_ROOM_BUSY",
+                "该直播间已有录制任务",
+                false,
+            ));
+        }
         let services = self.services()?;
         let config = self.recording.config().await;
 
@@ -1760,5 +1789,25 @@ pub fn default_recording_config() -> RecordingConfig {
         waterline_bytes: DEFAULT_RECORDING_WATERLINE_BYTES,
         ffmpeg_source: FfmpegSource::Bundled,
         shortcut: "F9".into(),
+    }
+}
+
+/// One recording task per room, whether it is the primary runtime or an extra.
+fn room_is_taken(primary: Option<&str>, extras: &[&str], room_id: &str) -> bool {
+    primary == Some(room_id) || extras.contains(&room_id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::room_is_taken;
+
+    #[test]
+    fn a_room_can_only_be_recorded_once() {
+        assert!(room_is_taken(Some("42"), &[], "42"));
+        assert!(room_is_taken(None, &["42"], "42"));
+        assert!(room_is_taken(Some("42"), &["43"], "43"));
+        // Other rooms stay startable while one is recording.
+        assert!(!room_is_taken(Some("42"), &["43"], "44"));
+        assert!(!room_is_taken(None, &[], "42"));
     }
 }

@@ -37,6 +37,14 @@ const hasActiveTasks = computed(() =>
     ['starting', 'recording', 'stopping', 'finalizing'].includes(task.state)
   )
 );
+/** One task per room: starting a second one for the same room is refused. */
+const roomAlreadyRecording = computed(() =>
+  tasks.value.some(
+    task =>
+      task.roomId === targetRoomId.value &&
+      ['starting', 'recording', 'stopping', 'finalizing'].includes(task.state)
+  )
+);
 const isTransitioning = computed(() =>
   ['starting', 'stopping', 'finalizing'].includes(status.value?.state ?? '')
 );
@@ -183,6 +191,11 @@ function openSettings(): void {
 async function handlePrimary(): Promise<void> {
   try {
     if (startDisabledReason.value || !targetRoomId.value) return;
+    // One task per room; say so instead of asking the backend for a refusal.
+    if (roomAlreadyRecording.value) {
+      ElMessage.warning(t('recording.messages.roomBusy'));
+      return;
+    }
     await store.start(targetRoomId.value);
     ElMessage.success(t('recording.messages.started'));
   } catch (error) {

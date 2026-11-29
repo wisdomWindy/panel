@@ -129,6 +129,9 @@ function applyQwen3Config(config: Qwen3TtsConfig): void {
 function qwen3Payload(): Qwen3TtsConfig {
   return {
     ...qwen3Draft,
+    // Picking Qwen3-TTS as the engine *is* enabling it; there is no separate
+    // switch, so every save makes the service active.
+    isEnabled: true,
     instruct: qwen3Draft.instruct.trim(),
     aiInstruct: qwen3Draft.aiInstruct?.trim() ? qwen3Draft.aiInstruct.trim() : null,
     // AI replies always follow the broadcast voice; a stored override is what
@@ -265,7 +268,7 @@ async function handleTest(): Promise<void> {
   }
 }
 
-function handleEngineChange(): void {
+async function handleEngineChange(): Promise<void> {
   const current = availableVoices.value.some(
     voice => voice.voiceId === draft.selectedVoiceId && voice.isAvailable
   )
@@ -276,12 +279,18 @@ function handleEngineChange(): void {
     current,
     store.snapshot?.voices ?? []
   );
-  if (draft.selectedEngine === 'cloud') {
-    // Picking the engine is the intent; the switch only mirrors it. The chosen
-    // voice doubles as the Qwen3 default, which AI replies inherit when they
-    // have no voice of their own.
-    qwen3Draft.isEnabled = true;
-    qwen3Draft.voiceId = draft.selectedVoiceId || null;
+  if (draft.selectedEngine !== 'cloud') return;
+  // Choosing the engine is the intent; the service switch follows it instead
+  // of asking for a second confirmation. The chosen voice doubles as the
+  // Qwen3 default, which AI replies inherit when they have none of their own.
+  qwen3Draft.isEnabled = true;
+  qwen3Draft.voiceId = draft.selectedVoiceId || null;
+  try {
+    // Persist immediately: the broadcast path reads the saved switch, so a
+    // selection that was never saved would fail with "service not enabled".
+    applyQwen3Config((await store.saveQwen3(qwen3Payload())).config);
+  } catch {
+    // The page's error region owns the feedback; keep the draft usable.
   }
 }
 
@@ -549,21 +558,16 @@ onMounted(async () => {
             <p class="app-faint mt-2 mb-0 text-xs">
               {{ t('tts.qwen3.title') }} · {{ t('tts.sections.qwen3Hint') }}
             </p>
+            <!-- CPU synthesis is roughly half a second per character, which
+                 matters for live traffic; say so instead of surprising them. -->
+            <p
+              v-if="qwen3RunsOnCpu"
+              class="app-faint mt-2 mb-0 text-xs"
+              style="color: var(--app-gold)"
+            >
+              {{ t('tts.qwen3.cpuHint') }}
+            </p>
             <div class="mt-3 grid grid-cols-1 gap-x-6 lg:grid-cols-2">
-              <el-form-item :label="t('tts.qwen3.enable')">
-                <div class="flex w-full flex-col gap-1">
-                  <el-switch v-model="qwen3Draft.isEnabled" />
-                  <!-- CPU synthesis is roughly half a second per character, which
-                       matters for live traffic; say so instead of surprising them. -->
-                  <p
-                    v-if="qwen3Draft.isEnabled && qwen3RunsOnCpu"
-                    class="app-faint m-0 text-xs"
-                    style="color: var(--app-gold)"
-                  >
-                    {{ t('tts.qwen3.cpuHint') }}
-                  </p>
-                </div>
-              </el-form-item>
               <el-form-item :label="t('tts.qwen3.fallback')">
                 <el-switch v-model="qwen3Draft.fallbackToSystem" />
               </el-form-item>

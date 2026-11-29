@@ -137,6 +137,7 @@ impl From<MediaIoError> for DesktopError {
             "RECORD_INVALID_PARAM" => "配置内容无效，请检查后重试",
             "SYS_PERMISSION_DENIED" => "文件授权已失效，请重新选择",
             "RECORD_CONFLICT" => "当前状态不允许此操作",
+            "RECORD_ROOM_BUSY" => "该直播间已有录制任务，请先停止后再开始",
             "RECORD_UNAVAILABLE" => "所需的本地功能当前不可用",
             "SYS_AUDIO_OUTPUT_UNAVAILABLE" => "打开音频输出设备失败：请确认系统有可用的扬声器输出，且未被其他程序独占",
             "SYS_AUDIO_SOURCE_UNAVAILABLE" => "临时音频文件无法读取，请重试",
@@ -191,6 +192,17 @@ impl From<ReleaseServiceError> for DesktopError {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_second_recording_task_for_one_room_is_reported_as_busy() {
+        let error = DesktopError::from(MediaIoError::coded(
+            "RECORD_ROOM_BUSY",
+            "该直播间已有录制任务",
+            false,
+        ));
+        assert_eq!(error.message, "该直播间已有录制任务，请先停止后再开始");
+        assert!(!error.retryable);
+    }
 
     #[test]
     fn ai_errors_do_not_report_membership_failures() {

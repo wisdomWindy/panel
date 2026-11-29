@@ -688,6 +688,7 @@
     "messages": {
       "stopped": "录制已停止",
       "started": "已开始录制",
+      "roomBusy": "该直播间已在录制中，请先停止后再开始",
       "operationFailed": "录制操作失败",
       "highlightMarked": "高光已标记",
       "markFailed": "标记失败",
@@ -859,7 +860,6 @@
     "testBroadcast": "测试播报",
     "qwen3": {
       "title": "Qwen3-TTS 语音服务",
-      "enable": "启用 Qwen3-TTS",
       "baseUrl": "服务地址",
       "baseUrlHint": "本地服务默认 http://127.0.0.1:8020",
       "language": "语言",

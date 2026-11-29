@@ -110,6 +110,10 @@ describe('interaction media page contracts', () => {
       /pauseRecording|resumeRecording|electronAPI|createElement\('a'\)|\.download\s*=/
     );
     expect(recording).toContain('openRecordingFolder');
+    // One recording task per room: the page refuses a second start for a room
+    // that is already recording, and the backend enforces the same rule.
+    expect(recording).toContain('roomAlreadyRecording');
+    expect(recording).toMatch(/recording\.messages\.roomBusy/);
   });
 
   it('keeps one engine selector that reveals that engine settings in place', () => {
@@ -131,6 +135,9 @@ describe('interaction media page contracts', () => {
     // and the payload never writes a stale override back.
     expect(tts).not.toContain('tts.qwen3.aiVoice');
     expect(tts).toContain('aiVoiceId: null');
+    // Selecting the engine enables it; there is no second confirmation switch.
+    expect(tts).not.toContain('tts.qwen3.enable');
+    expect(tts).toContain('isEnabled: true');
   });
 
   it('offers an in-app cleanup of redundant recording leftovers', () => {

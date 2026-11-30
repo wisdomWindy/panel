@@ -12,6 +12,7 @@ mod qwen3_service;
 mod qwen_tts;
 mod repository;
 mod speech;
+mod wheel_download;
 mod window;
 
 pub use audio::{RodioAudioOutput, UnavailableAudioOutput};

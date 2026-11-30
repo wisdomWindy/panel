@@ -1689,6 +1689,9 @@ pub async fn ffmpeg_install(state: State<'_, AppState>) -> Result<String, Deskto
 pub async fn tts_qwen3_start(
     state: State<'_, AppState>,
 ) -> Result<Qwen3TtsSnapshotDto, DesktopError> {
+    // Two callers racing here used to spawn two service processes (and two
+    // model loads) because the health probe fails for both before either binds.
+    let _start = state.media().qwen3_start_lock().lock().await;
     let service = state.qwen3_tts();
     let config = service.config();
     let base_url = config.base_url.clone();
@@ -1727,6 +1730,9 @@ pub async fn tts_qwen3_prepare_environment(
     app: tauri::AppHandle,
     state: State<'_, AppState>,
 ) -> Result<crate::infrastructure::media::EnvironmentStatus, DesktopError> {
+    // One preparation at a time: a second concurrent call would start a second
+    // multi-gigabyte download of the same wheel and fight over the same files.
+    let _prepare = state.media().qwen3_prepare_lock().lock().await;
     let environment = state
         .media()
         .qwen3_environment()

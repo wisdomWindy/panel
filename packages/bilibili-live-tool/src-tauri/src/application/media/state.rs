@@ -299,6 +299,11 @@ pub struct MediaState {
     managed_ffmpeg_directory: Option<PathBuf>,
     qwen3_service_launcher: Option<Arc<crate::infrastructure::media::Qwen3ServiceLauncher>>,
     qwen3_environment: Option<Arc<crate::infrastructure::media::Qwen3Environment>>,
+    /// Serialises environment preparation: two concurrent runs used to download
+    /// the same multi-gigabyte wheel twice, which halves the real speed.
+    qwen3_prepare: Mutex<()>,
+    /// Serialises service starts so two callers cannot spawn two processes.
+    qwen3_start: Mutex<()>,
     /// Parallel recordings; the primary runtime above owns task id 1.
     extra_recordings: Mutex<Vec<ExtraRecordingTask>>,
     primary_recording: Mutex<Option<PrimaryRecordingTask>>,
@@ -328,6 +333,8 @@ impl MediaState {
             managed_ffmpeg_directory: None,
             qwen3_service_launcher: None,
             qwen3_environment: None,
+            qwen3_prepare: Mutex::new(()),
+            qwen3_start: Mutex::new(()),
             extra_recordings: Mutex::new(Vec::new()),
             primary_recording: Mutex::new(None),
             next_recording_task_id: AtomicU64::new(2),
@@ -381,6 +388,16 @@ impl MediaState {
         &self,
     ) -> Option<&Arc<crate::infrastructure::media::Qwen3ServiceLauncher>> {
         self.qwen3_service_launcher.as_ref()
+    }
+
+    /// Held while the speech runtime is prepared (installs/downloads).
+    pub fn qwen3_prepare_lock(&self) -> &Mutex<()> {
+        &self.qwen3_prepare
+    }
+
+    /// Held while the speech service starts.
+    pub fn qwen3_start_lock(&self) -> &Mutex<()> {
+        &self.qwen3_start
     }
 
     pub fn managed_ffmpeg_directory(&self) -> Option<&Path> {

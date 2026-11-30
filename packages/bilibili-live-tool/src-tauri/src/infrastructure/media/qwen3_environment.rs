@@ -237,6 +237,27 @@ impl Qwen3Environment {
         );
         let index = cuda_torch_index(nvidia_driver_major());
         log::info!("installing CUDA-enabled torch from {index}");
+        // A single stream to the wheel index is much slower than the line
+        // allows, so fetch the ranges in parallel and install the local files;
+        // any problem falls through to the plain pip command below.
+        match super::wheel_download::fetch_and_install(
+            &venv_python,
+            index,
+            &self.root,
+            &["torch", "torchaudio"],
+            progress,
+        )
+        .await
+        {
+            Ok(()) => {
+                log::info!("installed CUDA-enabled torch from {index} (parallel download)");
+                return true;
+            }
+            Err(error) => log::warn!(
+                "parallel wheel download failed ({}), falling back to pip",
+                error.code
+            ),
+        }
         let log = self.log_file("pip-gpu.log");
         let result = run(
             &venv_python,

@@ -862,7 +862,6 @@
       "title": "Qwen3-TTS speech service",
       "baseUrl": "Service URL",
       "baseUrlHint": "The local service defaults to http://127.0.0.1:8020",
-      "language": "Language",
       "instruct": "Voice instruction",
       "instructHint": "Describe the voice in natural language; the service designs a voice from it in voice_design mode",
       "timeout": "Timeout (ms)",
@@ -963,6 +962,7 @@
       "ready": "The speech service is ready",
       "failed": "Preparing the speech runtime failed",
       "sizeHint": "First use downloads the runtime and the model (about 6-7 GB), once only.",
+      "checkHint": "Checking the runtime; anything already downloaded is reused",
       "elapsed": "Elapsed {seconds}s",
       "modelWarming": "Loading the model, please wait (the first load can take minutes)"
     }

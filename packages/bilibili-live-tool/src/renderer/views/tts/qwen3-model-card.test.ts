@@ -19,8 +19,12 @@ describe('speech model handling', () => {
 
   it('still reports preparation progress while it runs', () => {
     const ttsPage = source('./index.vue');
+    const shell = source('../../App.vue');
 
-    expect(ttsPage).toContain('SpeechPrepareDialog');
+    // The panel is mounted once, by the shell. Mounting it here as well gave the
+    // page a second instance whose watcher announced every preparation again.
+    expect(shell).toContain('SpeechPrepareDialog');
+    expect(ttsPage).not.toContain('<SpeechPrepareDialog />');
     expect(ttsPage).toContain('ensureSpeechReady');
   });
 });

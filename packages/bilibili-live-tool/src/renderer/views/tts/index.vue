@@ -2,9 +2,8 @@
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { Loading, RefreshLeft, VideoPlay } from '@element-plus/icons-vue';
-import type { Qwen3Language, Qwen3TtsConfig, TtsConfig, TtsEventKind, TtsIdentityKind } from '@/platform/desktop';
+import type { Qwen3TtsConfig, TtsConfig, TtsEventKind, TtsIdentityKind } from '@/platform/desktop';
 import TtsQueuePanel from '@/components/media/TtsQueuePanel.vue';
-import SpeechPrepareDialog from '@/components/media/SpeechPrepareDialog.vue';
 import { retriesSpeechInstall } from '@/modules/media/speech-retry';
 import { validateTtsTemplate, validateTtsTemplates } from '@/modules/media/validation';
 import { useMediaTtsStore } from '@/stores/media/tts';
@@ -48,19 +47,8 @@ const templateErrors = reactive<Record<keyof TtsConfig['templates'], string | nu
 
 const QWEN3_MIRROR_OPTIONS: readonly Qwen3PipMirror[] = ['tsinghua', 'aliyun', 'official'];
 
-const QWEN3_LANGUAGE_OPTIONS: readonly Qwen3Language[] = [
-  'Auto',
-  'Chinese',
-  'English',
-  'Japanese',
-  'Korean',
-  'German',
-  'French',
-  'Russian',
-  'Portuguese',
-  'Spanish',
-  'Italian'
-];
+/** The broadcast queue only ever synthesises Chinese, so the language is fixed. */
+const QWEN3_LANGUAGE = 'Chinese' as const;
 const qwen3Draft = reactive<Qwen3TtsConfig>({
   isEnabled: false,
   baseUrl: 'http://127.0.0.1:8020',
@@ -123,7 +111,9 @@ const qwen3RunsOnCpu = computed(() => store.qwen3?.health?.device === 'cpu');
 const qwen3ProbePending = ref(false);
 
 function applyQwen3Config(config: Qwen3TtsConfig): void {
-  Object.assign(qwen3Draft, { ...config });
+  // A stored language from an earlier version must not survive: the queue only
+  // speaks Chinese, so the draft always carries that regardless of the server.
+  Object.assign(qwen3Draft, { ...config, language: QWEN3_LANGUAGE });
 }
 
 function qwen3Payload(): Qwen3TtsConfig {
@@ -132,6 +122,7 @@ function qwen3Payload(): Qwen3TtsConfig {
     // Picking Qwen3-TTS as the engine *is* enabling it; there is no separate
     // switch, so every save makes the service active.
     isEnabled: true,
+    language: QWEN3_LANGUAGE,
     instruct: qwen3Draft.instruct.trim(),
     aiInstruct: qwen3Draft.aiInstruct?.trim() ? qwen3Draft.aiInstruct.trim() : null,
     // AI replies always follow the broadcast voice; a stored override is what
@@ -366,9 +357,10 @@ onMounted(async () => {
     const qwen3 = await store.loadQwen3();
     if (qwen3) {
       applyQwen3Config(qwen3.config);
-      // AI replies follow the broadcast voice now; a stored override from an
-      // earlier version would keep them apart, so clear it once.
-      if (qwen3.config.aiVoiceId !== null) {
+      // One-time corrections for settings an earlier version let the operator
+      // change: AI replies follow the broadcast voice, and the language is
+      // fixed to Chinese. Save once so neither value comes back on reload.
+      if (qwen3.config.aiVoiceId !== null || qwen3.config.language !== QWEN3_LANGUAGE) {
         await store
           .saveQwen3(qwen3Payload())
           .then(saved => applyQwen3Config(saved.config))
@@ -397,8 +389,6 @@ onMounted(async () => {
 </script>
 
 <template>
-  <SpeechPrepareDialog />
-
   <section class="mx-auto flex w-full max-w-[1180px] flex-col gap-4">
     <header class="flex flex-wrap items-center gap-3">
       <div class="min-w-0">
@@ -582,16 +572,6 @@ onMounted(async () => {
             <div class="mt-3 grid grid-cols-1 gap-x-6 lg:grid-cols-2">
               <el-form-item :label="t('tts.qwen3.fallback')">
                 <el-switch v-model="qwen3Draft.fallbackToSystem" />
-              </el-form-item>
-              <el-form-item :label="t('tts.qwen3.language')">
-                <el-select v-model="qwen3Draft.language" class="w-full">
-                  <el-option
-                    v-for="language in QWEN3_LANGUAGE_OPTIONS"
-                    :key="language"
-                    :label="language"
-                    :value="language"
-                  />
-                </el-select>
               </el-form-item>
               <el-form-item :label="t('tts.qwen3.timeout')">
                 <el-input-number

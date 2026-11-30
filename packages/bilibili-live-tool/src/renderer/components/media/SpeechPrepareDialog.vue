@@ -52,6 +52,15 @@ onUnmounted(() => {
 const elapsedLabel = computed(() =>
   t('tts.environment.elapsed', { seconds: elapsed.value })
 );
+
+/**
+ * Stages that actually fetch something. A preparation that only verifies an
+ * existing environment must not claim it is downloading 6–7 GB.
+ */
+const DOWNLOAD_STAGES = new Set(['venv', 'pip', 'deps', 'gpu', 'download']);
+const showsSizeHint = computed(() =>
+  DOWNLOAD_STAGES.has(media.environmentProgress?.stage ?? '')
+);
 </script>
 
 <template>
@@ -66,7 +75,10 @@ const elapsedLabel = computed(() =>
       <p class="app-muted m-0 text-sm">{{ message }}</p>
       <el-progress :percentage="100" indeterminate :stroke-width="8" :show-text="false" />
       <div class="flex items-center justify-between">
-        <span class="app-faint text-xs">{{ t('tts.environment.sizeHint') }}</span>
+        <span v-if="showsSizeHint" class="app-faint text-xs">
+          {{ t('tts.environment.sizeHint') }}
+        </span>
+        <span v-else class="app-faint text-xs">{{ t('tts.environment.checkHint') }}</span>
         <span class="app-muted text-xs">{{ elapsedLabel }}</span>
       </div>
     </div>

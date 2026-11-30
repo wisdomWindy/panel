@@ -45,6 +45,14 @@ fn lock_write<T>(lock: &RwLock<T>) -> std::sync::RwLockWriteGuard<'_, T> {
     lock.write().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
+/// The broadcast queue only ever speaks Chinese, so the setting is fixed. An
+/// earlier version let the operator pick a language; that stored value is
+/// corrected on load and on every save.
+fn chinese_only(mut config: Qwen3TtsConfig) -> Qwen3TtsConfig {
+    config.language = "Chinese".to_owned();
+    config
+}
+
 /// Shared Qwen3-TTS service handle: configuration, persistence and transport.
 pub struct Qwen3TtsService {
     config: RwLock<Qwen3TtsConfig>,
@@ -55,7 +63,7 @@ pub struct Qwen3TtsService {
 impl Qwen3TtsService {
     pub fn new(config: Qwen3TtsConfig, pool: Option<SqlitePool>) -> Arc<Self> {
         Arc::new(Self {
-            config: RwLock::new(config),
+            config: RwLock::new(chinese_only(config)),
             http: reqwest::Client::new(),
             pool,
         })
@@ -96,11 +104,12 @@ impl Qwen3TtsService {
 
     /// Replaces the in-memory configuration without persisting it.
     pub fn apply_config(&self, config: Qwen3TtsConfig) {
-        *lock_write(&self.config) = config;
+        *lock_write(&self.config) = chinese_only(config);
     }
 
     /// Validates, persists and applies a new configuration.
     pub async fn save_config(&self, config: Qwen3TtsConfig) -> Result<(), MediaIoError> {
+        let config = chinese_only(config);
         validate_qwen3_tts_config(&config)
             .map_err(|error| MediaIoError::coded("TTS_INVALID_CONFIG", error.to_string(), false))?;
         if let Some(pool) = self.pool.as_ref() {
@@ -714,7 +723,7 @@ impl SpeechEnginePort for Qwen3TtsSpeechEngine {
 
 #[cfg(test)]
 mod tests {
-    use super::{compose_instruct, Qwen3TtsService, TempWav};
+    use super::{chinese_only, compose_instruct, Qwen3TtsService, TempWav};
     use crate::{
         application::media::{SpeechSynthesisPort, SynthesisRequest},
         domain::media::Qwen3TtsConfig,
@@ -722,6 +731,18 @@ mod tests {
     use std::sync::Arc;
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
+
+    #[test]
+    fn a_language_from_an_earlier_version_is_corrected_to_chinese() {
+        let mut config = Qwen3TtsConfig::default();
+        config.language = "English".to_owned();
+        assert_eq!(chinese_only(config).language, "Chinese");
+
+        let mut stored = Qwen3TtsConfig::default();
+        stored.language = "Japanese".to_owned();
+        let service = Qwen3TtsService::new(stored, None);
+        assert_eq!(service.config().language, "Chinese");
+    }
 
     fn wav_bytes() -> Vec<u8> {
         let mut bytes = Vec::new();

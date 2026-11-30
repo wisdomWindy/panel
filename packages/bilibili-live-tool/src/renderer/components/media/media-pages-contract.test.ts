@@ -126,7 +126,10 @@ describe('interaction media page contracts', () => {
     // ...and the Qwen3 options live in that card instead of a second panel.
     expect(tts).not.toContain('tts-qwen3-title');
     expect(tts).toMatch(/v-if="draft\.selectedEngine === 'cloud'"/);
-    expect(tts).toMatch(/t\('tts\.qwen3\.language'\)/);
+    // The queue only speaks Chinese, so there is no language picker and the
+    // payload always writes the fixed value.
+    expect(tts).not.toMatch(/t\('tts\.qwen3\.language'\)/);
+    expect(tts).toMatch(/const QWEN3_LANGUAGE = 'Chinese' as const;/);
     expect(tts).toMatch(/t\('tts\.qwen3\.instruct'\)/);
     // System-only controls are hidden for the Qwen3 engine.
     expect(tts).toMatch(/v-if="draft\.selectedEngine === 'system'"/);

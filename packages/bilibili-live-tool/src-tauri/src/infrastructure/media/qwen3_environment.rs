@@ -84,19 +84,74 @@ impl Qwen3Environment {
                 cuda_installed: false,
             };
         };
-        match probe_modules(&python) {
-            Ok(()) => EnvironmentStatus {
+        if self.environment_is_warm() {
+            return EnvironmentStatus {
                 ready: true,
                 venv_python: Some(python.display().to_string()),
                 detail: "运行环境已就绪".to_owned(),
                 cuda_installed: false,
-            },
+            };
+        }
+        match probe_modules(&python) {
+            Ok(()) => {
+                self.mark_ready();
+                EnvironmentStatus {
+                    ready: true,
+                    venv_python: Some(python.display().to_string()),
+                    detail: "运行环境已就绪".to_owned(),
+                    cuda_installed: false,
+                }
+            }
             Err(detail) => EnvironmentStatus {
                 ready: false,
                 venv_python: Some(python.display().to_string()),
                 detail,
                 cuda_installed: false,
             },
+        }
+    }
+
+    /// Path of the marker that records a successful full probe.
+    fn ready_marker(&self) -> PathBuf {
+        self.root.join(".environment-ready")
+    }
+
+    /// Identifies the environment a marker belongs to: the interpreter plus the
+    /// requirements file, so reinstalling either invalidates the marker.
+    fn readiness_stamp(&self, python: &Path) -> Option<String> {
+        let modified = std::fs::metadata(python).ok()?.modified().ok()?;
+        let seconds = modified
+            .duration_since(std::time::UNIX_EPOCH)
+            .ok()?
+            .as_secs();
+        let requirements = self
+            .requirements
+            .as_ref()
+            .and_then(|path| std::fs::metadata(path).ok())
+            .map_or_else(|| "0".to_owned(), |meta| meta.len().to_string());
+        Some(format!("{seconds}:{requirements}"))
+    }
+
+    /// True when a previous probe passed for this exact environment. Importing
+    /// the model stack takes tens of seconds, and preparation runs on every 播报
+    /// toggle, so the successful probe is remembered instead of repeated.
+    fn environment_is_warm(&self) -> bool {
+        let Some(python) = self.venv_python_path() else {
+            return false;
+        };
+        let Some(stamp) = self.readiness_stamp(&python) else {
+            return false;
+        };
+        std::fs::read_to_string(self.ready_marker())
+            .is_ok_and(|stored| stored.trim() == stamp)
+    }
+
+    fn mark_ready(&self) {
+        let Some(python) = self.venv_python_path() else {
+            return;
+        };
+        if let Some(stamp) = self.readiness_stamp(&python) {
+            let _ = std::fs::write(self.ready_marker(), stamp);
         }
     }
 
@@ -254,8 +309,9 @@ impl Qwen3Environment {
                 return true;
             }
             Err(error) => log::warn!(
-                "parallel wheel download failed ({}), falling back to pip",
-                error.code
+                "parallel wheel download failed ({}: {}), falling back to pip",
+                error.code,
+                error.message
             ),
         }
         let log = self.log_file("pip-gpu.log");
@@ -362,6 +418,11 @@ fn nvidia_gpu_listed(stdout: &str) -> bool {
 
 /// Whether the virtualenv's torch was built with CUDA support.
 async fn torch_has_cuda(venv_python: &std::path::Path) -> bool {
+    // Importing torch costs about four seconds, and preparation runs on every
+    // 播报 toggle; the build's own version file answers the same question.
+    if let Some(has_cuda) = torch_has_cuda_fast(venv_python) {
+        return has_cuda;
+    }
     let output = crate::infrastructure::process::quiet_tokio(venv_python)
         .args(["-c", "import torch;print(1 if torch.version.cuda else 0)"])
         .output()
@@ -372,6 +433,42 @@ async fn torch_has_cuda(venv_python: &std::path::Path) -> bool {
         }
         _ => false,
     }
+}
+
+/// Reads `torch/version.py`; `None` means the layout was not recognised.
+fn torch_has_cuda_fast(venv_python: &std::path::Path) -> Option<bool> {
+    let packages = site_packages(venv_python)?;
+    let text = std::fs::read_to_string(packages.join("torch").join("version.py")).ok()?;
+    parse_torch_cuda(&text)
+}
+
+/// `cuda = '13.0'` / `cuda: Optional[str] = '13.0'` on a CUDA build,
+/// `cuda = None` on the CPU one.
+fn parse_torch_cuda(version_py: &str) -> Option<bool> {
+    version_py.lines().find_map(|line| {
+        let rest = line.trim().strip_prefix("cuda")?;
+        // Guard against a longer identifier such as `cuda_version`.
+        if !rest.starts_with([' ', ':', '=', '\t']) {
+            return None;
+        }
+        let value = rest.split_once('=')?.1.trim().trim_matches(['"', '\'']);
+        Some(!value.is_empty() && value != "None")
+    })
+}
+
+/// `<venv>/Lib/site-packages` on Windows, `<venv>/lib/pythonX.Y/...` elsewhere.
+fn site_packages(venv_python: &std::path::Path) -> Option<PathBuf> {
+    let root = venv_python.parent()?.parent()?;
+    let windows = root.join("Lib").join("site-packages");
+    if windows.is_dir() {
+        return Some(windows);
+    }
+    let lib = root.join("lib");
+    let entry = std::fs::read_dir(lib)
+        .ok()?
+        .flatten()
+        .find(|entry| entry.file_name().to_string_lossy().starts_with("python"))?;
+    Some(entry.path().join("site-packages"))
 }
 
 /// Runs a Python tool, appending its output to `log`, and maps failures to a
@@ -464,9 +561,25 @@ fn locate_requirements() -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::{
-        cuda_torch_index, nvidia_gpu_listed, parse_driver_major, CUDA_TORCH_INDEXES,
-        Qwen3Environment,
+        cuda_torch_index, nvidia_gpu_listed, parse_driver_major, parse_torch_cuda,
+        CUDA_TORCH_INDEXES, Qwen3Environment,
     };
+
+    #[test]
+    fn the_torch_build_reports_cuda_from_its_version_file() {
+        assert_eq!(
+            parse_torch_cuda("__version__ = '2.14.1+cu130'\ncuda: Optional[str] = '13.0'\n"),
+            Some(true)
+        );
+        assert_eq!(
+            parse_torch_cuda("__version__ = '2.15.0+cpu'\ncuda: Optional[str] = None\n"),
+            Some(false)
+        );
+        assert_eq!(parse_torch_cuda("cuda = '13.0'\n"), Some(true));
+        // A longer identifier must not be mistaken for the field.
+        assert_eq!(parse_torch_cuda("cuda_version = '13.0'\n"), None);
+        assert_eq!(parse_torch_cuda("__version__ = '2.15.0'\n"), None);
+    }
 
     #[test]
     fn the_cuda_index_follows_the_driver_version() {

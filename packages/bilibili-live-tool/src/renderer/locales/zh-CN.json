@@ -862,7 +862,6 @@
       "title": "Qwen3-TTS 语音服务",
       "baseUrl": "服务地址",
       "baseUrlHint": "本地服务默认 http://127.0.0.1:8020",
-      "language": "语言",
       "instruct": "音色指令",
       "instructHint": "用自然语言描述音色与语气；服务以 voice_design 模式运行时据此设计专属音色",
       "timeout": "超时（毫秒）",
@@ -963,6 +962,7 @@
       "ready": "语音服务已就绪，可以开始播报了",
       "failed": "语音环境准备失败",
       "sizeHint": "首次启用需要下载运行依赖与模型（约 6–7 GB），仅需一次。",
+      "checkHint": "正在检查运行环境，已下载的部分不会重复下载",
       "elapsed": "已用时 {seconds} 秒",
       "modelWarming": "模型加载中，请稍候…（首次加载通常需要几分钟）"
     }
